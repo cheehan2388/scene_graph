@@ -12,6 +12,7 @@ __pycache__/
 *.ppt
 *.pdf
 *.mp4
+!docs/media/*.mp4
 *.avi
 *.mov
 *.mkv

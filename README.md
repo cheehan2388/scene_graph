@@ -1,4 +1,55 @@
-# Scene Graph：掃圖 + 建立場景圖（Gazebo 家庭場景）
+# Scene Graph：讓車子在家裡找到你說的那個東西
+
+Part 2 of the project *"Take Me to the chair nearest to the table: Scene Graph Item Search and PPO Navigation in a Digital Twin"*.
+Part 1 (PPO navigation benchmark): [rl_navigation_benchmark](https://github.com/cheehan2388/rl_navigation_benchmark).
+
+A robot drives around a simulated home (ROS 2 Jazzy + Gazebo Harmonic). It finds the furniture with our own YOLO
+segmentation model and an RGB-D camera, and stores what each object is and where it is on the SLAM map: the scene graph.
+Then you type a sentence, for example 「去電視右邊的花瓶」 (go to the vase to the right of the TV), and it drives there.
+Plain sentences are handled by a keyword table. Claude is asked only when the table is not sure, it may only pick an
+object that is already in the scene graph, and every answer is checked again with the map coordinates before the robot
+moves. When several objects fit, the robot asks which one.
+
+## Demo 1：七句指令，開到指定的花瓶
+
+![Seven commands: map with the scene graph, robot camera and YOLO output](docs/media/relation_test.gif)
+
+家裡有四個一模一樣的花瓶，只能靠「在什麼旁邊、上面、左邊、右邊」來分。
+左邊是地圖和場景圖（紅色是目標，藍色是規劃的路，綠色是車子走過的路），右上是車上的鏡頭，右下是 YOLO 的結果。
+4 倍速；指令是用中文下的，畫面上的字是翻譯。
+
+**結果：7 句都對。** 5 句開到了，停在離目標 0.87–0.98 m 的地方；另外 2 句是故意測「應該拒絕」的：
+床上沒有花瓶；餐桌四面都看得到，沒有固定的正面，分不出左右。
+[完整影片](docs/media/relation_test.mp4) · 怎麼自己跑：見下面的「叫車子去找東西」。
+
+限制：都在同一個模擬的家裡測，目標都是花瓶。
+
+## Demo 2：不清楚就回來問
+
+![Chat window: the robot asks which vase is meant](docs/media/ask_back_chat.gif)
+
+聊天視窗的實際錄影，3 倍速。「去花瓶前面」：家裡有 4 個花瓶，車子列出來問是哪一個。
+「去找電視機旁邊的」：還剩兩個，再問一次。回答「電視機右邊的花瓶」之後才出發。
+
+句子先用關鍵字表（`query.py`）；聽不懂才問 Claude（`ask_claude.py`）。不管答案是誰給的，開車前都用場景圖的座標重算一次（`check.py`）：
+有錯就退回，好幾個都符合就問使用者（`harness.py`）。
+
+57 句離線測試（`./tools/mapping.sh ask`，模型 claude-sonnet-4-6，跑一次）：56 句選對；19 句應該反問的，問了 18 句。
+句子和標準答案是開發時自己寫的，不是外面的人出的題目。
+
+## Demo 3：自己訓練的 YOLO 和掃出來的場景圖
+
+| YOLO（`models/home_seg.pt`，7 個類別） | 場景圖（星星是家具真正的位置） |
+|---|---|
+| ![YOLO masks while the robot turns in the living room](docs/media/yolo_home_seg.gif) | <img src="docs/scene_graph_latest_map.png" width="460" alt="Scene graph on the floor plan: confirmed objects with the number of views and hits"> |
+
+- YOLO：在沒有參與訓練的 240 張照片上，找到 94%，框對 98%（原本的 yolo11s-seg 是 39% / 83%）。
+- 場景圖：同一個物體要從 3 個不同方向看到、而且看到 30 次以上才算數。11 個家具全部找到，沒有多出來的，位置平均差 0.15 m（`./tools/mapping.sh eval`）。
+  圖上每個物體旁邊的 `5v/454h` 是「從 5 個方向看到、共 454 次」。
+
+---
+
+## 掃圖 + 建立場景圖（Gazebo 家庭場景）
 
 讓車子在家裡繞一圈，產出兩樣東西：
 

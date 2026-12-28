@@ -34,7 +34,7 @@ moves. When several objects fit, the robot asks which one.
 句子先用關鍵字表（`query.py`）；聽不懂才問 Claude（`ask_claude.py`）。不管答案是誰給的，開車前都用場景圖的座標重算一次（`check.py`）：
 有錯就退回，好幾個都符合就問使用者（`harness.py`）。
 
-57 句離線測試（`./tools/mapping.sh ask`，模型 claude-sonnet-4-6，跑一次）：56 句選對；19 句應該反問的，問了 18 句。
+57 句離線測試（`./tools/mapping.sh ask`，模型 claude-sonnet-4-6，跑一次）：56 句選對；15 句應該反問的，問了 14 句；38 句說得很清楚的，有 3 句多問了一次。
 句子和標準答案是開發時自己寫的，不是外面的人出的題目。
 
 ## Demo 3：自己訓練的 YOLO 和掃出來的場景圖
